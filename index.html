@@ -4,6 +4,7 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#111827"><title>SiteNova Self-Service Print</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
@@ -28,14 +29,41 @@ label{display:block;font-size:11px;font-weight:700;color:#59657a;margin-bottom:1
 <body>
 <div id="adminApp">
 <aside class="sidebar" id="sidebar"><div class="brand" id="sideBrand">SiteNova<small>Self-Service Print System</small></div><div class="nav-label">ADMIN WORKSPACE</div><nav class="nav">
-<button class="active" data-view="dashboard">▦ &nbsp; Dashboard</button><button data-view="jobs">▤ &nbsp; Print Jobs</button><button data-view="rates">₹ &nbsp; Pricing & Settings</button><button data-view="qradmin">▣ &nbsp; Shop QR Code</button></nav><div class="side-foot" id="authState">Supabase connecting…</div></aside>
+<button class="active" data-view="dashboard">▦ &nbsp; Dashboard</button><button data-view="jobs">▤ &nbsp; Print Jobs</button><button data-view="rates">₹ &nbsp; Pricing & Settings</button><button data-view="qradmin">▣ &nbsp; Shop QR Code</button><button data-view="subscription">₹ &nbsp; Subscription</button><button data-view="reports">▤ &nbsp; Revenue Reports</button><button data-view="platform" id="platformNav" style="display:none">▥ &nbsp; Platform KPIs</button></nav><div class="side-foot" id="authState">Supabase connecting…</div></aside>
 <main class="main"><header class="top"><button class="menu" id="menuBtn">☰</button><div><div class="eyebrow">SITENOVA / ADMIN</div><h1 id="pageTitle">Dashboard</h1></div><div class="actions"><button class="btn secondary" id="logoutBtn" style="display:none">Logout</button><div class="avatar">A</div></div></header>
-<section id="loginView" class="view active"><div class="two"><div class="card"><h2>Admin login</h2><p class="muted">Sign in with an administrator account created in Supabase Authentication.</p><form id="loginForm"><label>Email<input id="adminEmail" type="email" required></label><label>Password<input id="adminPassword" type="password" required></label><button class="btn primary">Sign in</button></form><div class="info">Customers do not need an account. Only shop administrators sign in here.</div></div><div class="card"><h3>Supabase connection</h3><p class="muted" id="connectionStatus">Checking project connection…</p><p class="muted">If login says the user is not authorized, add that Auth user's UUID to the <code>print_admins</code> table using the setup SQL instructions.</p></div></div></section>
+<section id="loginView" class="view active"><div class="two"><div class="card"><h2>Admin login</h2><p class="muted">Sign in with an administrator account created in Supabase Authentication.</p><form id="loginForm"><label>Email<input id="adminEmail" type="email" required></label><label>Password<input id="adminPassword" type="password" required></label><button class="btn primary">Sign in</button></form><div class="info">Customers do not need an account. Store owners sign in here.</div><hr style="border:0;border-top:1px solid var(--line);margin:20px 0"><h3>Create a new store account</h3><p class="muted">Register your store, configure its UPI ID and select a subscription.</p><form id="registerForm"><label>Store name<input id="regStoreName" required maxlength="100" placeholder="My Print Centre"></label><label>Store URL / slug<input id="regSlug" required maxlength="50" placeholder="my-print-centre"></label><label>UPI ID<input id="regUpi" required placeholder="shop@upi"></label><label>UPI payee name<input id="regPayee" placeholder="Shop name"></label><label>Account email<input id="regEmail" type="email" required></label><label>Password<input id="regPassword" type="password" minlength="8" required></label><label>Subscription plan<select id="regPlan"><option value="monthly_99">Monthly · ₹99</option><option value="yearly_999">Yearly · ₹999</option></select></label><button class="btn primary">Create store account</button><p class="muted" id="registerMsg"></p></form></div><div class="card"><h3>Supabase connection</h3><p class="muted" id="connectionStatus">Checking project connection…</p><p class="muted">If login says the user is not authorized, add that Auth user's UUID to the <code>print_admins</code> table using the setup SQL instructions.</p></div></div></section>
 <section class="view" id="view-dashboard"><div class="hero"><div class="eyebrow" style="color:#d1ceff">SELF-SERVICE PRINTING</div><h2>One QR. Upload. Pay. Print.</h2><p>Customers scan the shop QR, upload files, select colour mode and copies, then pay online or request counter payment approval.</p><button class="btn" style="background:white;color:#4f48b9" data-goto="qradmin">View shop QR →</button></div><div class="grid"><div class="stat"><small>TOTAL JOBS</small><strong id="countJobs">0</strong></div><div class="stat"><small>AWAITING COUNTER APPROVAL</small><strong id="countPending">0</strong></div><div class="stat"><small>AUTHORIZED TO PRINT</small><strong id="countReady">0</strong></div></div><div class="card"><h3>Latest print jobs</h3><p class="muted">Customer orders are stored in Supabase.</p><div class="table-wrap"><table><thead><tr><th>JOB</th><th>FILE</th><th>MODE</th><th>COPIES</th><th>AMOUNT</th><th>PAYMENT</th><th>STATUS</th></tr></thead><tbody id="recentRows"></tbody></table></div></div></section>
-<section class="view" id="view-jobs"><div class="intro"><div><h2>Print jobs</h2><p>Approve counter requests and monitor online payment status.</p></div><button class="btn secondary" id="refreshJobs">Refresh</button></div><div class="card"><div class="table-wrap"><table><thead><tr><th>JOB ID</th><th>FILE</th><th>TYPE</th><th>COPIES</th><th>SHEETS</th><th>TOTAL</th><th>PAYMENT</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="jobRows"></tbody></table></div><div class="notice">Counter approval authorizes the print job. Actual automatic printer dispatch requires a local print agent. Online auto-print stays disabled until Razorpay server verification is connected.</div></div></section>
-<section class="view" id="view-rates"><div class="intro"><div><h2>Pricing & settings</h2><p>Change brand details and per-sheet rates.</p></div></div><div class="two"><div class="card"><h3>Business details</h3><label>Brand / shop name<input id="brandName" value="SiteNova Print Centre"></label><label>Shop subtitle<input id="brandSubtitle" value="Self-Service Printing"></label><label>Currency code<input id="currency" value="INR" maxlength="3"></label><button class="btn primary" id="saveBrand">Save details</button></div><div class="card"><h3>Printing rates</h3><label>Black & White – price per sheet<input id="bwRate" type="number" min="0" step="0.01" value="2"></label><label>Colour – price per sheet<input id="colourRate" type="number" min="0" step="0.01" value="10"></label><label>Maximum upload size (MB)<input id="maxUpload" type="number" min="1" max="100" value="20"></label><button class="btn primary" id="saveRates">Save pricing</button><div class="info">Rates are saved in this browser in this prototype. Production admin settings should be stored in a protected settings table.</div></div></div></section>
+<section class="view" id="view-jobs"><div class="intro"><div><h2>Print jobs</h2><p>Approve counter requests and monitor online payment status.</p></div><button class="btn secondary" id="refreshJobs">Refresh</button></div><div class="card"><div class="table-wrap"><table><thead><tr><th>JOB ID</th><th>FILE</th><th>TYPE</th><th>COPIES</th><th>SHEETS</th><th>TOTAL</th><th>PAYMENT</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="jobRows"></tbody></table></div><div class="notice">Counter approval authorizes the print job. UPI payments must be verified against the store's bank/UPI app before approving. The 15-minute PDF expiry remains enforced.</div></div>
+      <div class="card" style="margin-top:16px"><h3>UPI payment verification queue</h3><p class="muted">Check the UTR in your UPI/bank app before confirming receipt.</p><div class="table-wrap"><table><thead><tr><th>JOB</th><th>AMOUNT</th><th>UPI ID</th><th>UTR</th><th>SUBMITTED</th><th>ACTION</th></tr></thead><tbody id="upiRows"></tbody></table></div></div></section>
+<section class="view" id="view-rates"><div class="intro"><div><h2>Pricing & settings</h2><p>Change brand details and per-sheet rates.</p></div></div><div class="two"><div class="card"><h3>Business details</h3><label>Brand / shop name<input id="brandName" value="SiteNova Print Centre"></label><label>Shop subtitle<input id="brandSubtitle" value="Self-Service Printing"></label><label>Currency code<input id="currency" value="INR" maxlength="3"></label><label>Store UPI ID<input id="storeUpi" placeholder="shop@upi"></label><label>UPI payee name<input id="storeUpiName" placeholder="Shop name"></label><button class="btn primary" id="saveBrand">Save details</button></div><div class="card"><h3>Printing rates</h3><label>Black & White – price per sheet<input id="bwRate" type="number" min="0" step="0.01" value="2"></label><label>Colour – price per sheet<input id="colourRate" type="number" min="0" step="0.01" value="10"></label><label>Maximum upload size (MB)<input id="maxUpload" type="number" min="1" max="100" value="20"></label><button class="btn primary" id="saveRates">Save pricing</button><div class="info">Rates are saved in this browser in this prototype. Production admin settings should be stored in a protected settings table.</div></div></div></section>
 <section class="view" id="view-qradmin"><div class="intro"><div><h2>Permanent shop QR</h2><p>Display this QR at the shop for all customers.</p></div><span class="tag">One QR for everyone</span></div><div class="two"><div class="card"><h3>Customer URL</h3><p class="muted">This QR opens the upload and print order screen.</p><div id="shopUrl" style="font-size:11px;word-break:break-all;margin:14px 0"></div><div class="actions"><button class="btn primary" id="downloadShopQr">Download QR PNG</button><button class="btn secondary" id="copyShopUrl">Copy URL</button></div></div><div class="card"><div class="qr-box" id="shopQr"></div></div></div></section>
-<footer>© 2026 SiteNova · Supabase-connected prototype</footer></main></div>
+
+    <section class="view" id="view-reports">
+      <div class="intro"><div><h2>Store revenue reports</h2><p>Print-order collections and payment status for this store.</p></div><button class="btn secondary" id="refreshReports">Refresh report</button></div>
+      <div class="grid"><div class="stat"><small>PAID PRINT REVENUE</small><strong id="storePaidRevenue">₹0</strong></div><div class="stat"><small>PAID ORDERS</small><strong id="storePaidOrders">0</strong></div><div class="stat"><small>UNPAID / PENDING</small><strong id="storePendingOrders">0</strong></div></div>
+      <div class="card"><h3>Print payment transactions</h3><div class="table-wrap"><table><thead><tr><th>DATE</th><th>JOB ID</th><th>FILE</th><th>METHOD</th><th>AMOUNT</th><th>PAYMENT STATUS</th><th>JOB STATUS</th></tr></thead><tbody id="storeRevenueRows"></tbody></table></div></div>
+    </section>
+    <section class="view" id="view-subscription">
+      <div class="intro"><div><h2>Store subscription</h2><p>Subscription billing is collected by SiteNova through Razorpay.</p></div></div>
+      <div class="grid">
+        <div class="price"><small>MONTHLY PLAN</small><strong>₹99</strong><small>Per registered store / month</small></div>
+        <div class="price"><small>YEARLY PLAN</small><strong>₹999</strong><small>Per registered store / year</small></div>
+        <div class="stat"><small>SUBSCRIPTION STATUS</small><strong id="subscriptionStatus" style="font-size:17px">—</strong><small id="subscriptionExpiry">Expiry: —</small></div>
+      </div>
+      <div class="card"><h3>Choose or renew your plan</h3><p class="muted">Subscription fees are collected by SiteNova through Razorpay. Customer print payments still go directly to your store UPI ID.</p><div class="actions" style="margin-top:15px"><button class="btn primary" id="buyMonthly">Pay ₹99 · Monthly</button><button class="btn primary" id="buyYearly">Pay ₹999 · Yearly</button></div><div class="info" id="subscriptionMsg">Your store access is activated after Razorpay payment verification.</div></div>
+      <div class="card" style="margin-top:15px"><h3>Subscription payment history</h3><div class="table-wrap"><table><thead><tr><th>DATE</th><th>PLAN</th><th>AMOUNT</th><th>STATUS</th><th>PAYMENT ID</th></tr></thead><tbody id="subscriptionPayRows"></tbody></table></div></div>
+    </section>
+    <section class="view" id="view-platform">
+      <div class="intro"><div><h2>SiteNova platform overview</h2><p>Super-admin view across registered print stores.</p></div><button class="btn secondary" id="refreshPlatform">Refresh KPIs</button></div>
+      <div class="grid">
+        <div class="stat"><small>REGISTERED STORES</small><strong id="kpiStores">0</strong></div>
+        <div class="stat"><small>ACTIVE SUBSCRIPTIONS</small><strong id="kpiSubs">0</strong></div>
+        <div class="stat"><small>SUBSCRIPTION COLLECTION</small><strong id="kpiRevenue">₹0</strong></div><div class="stat"><small>PRINT SALES REVENUE</small><strong id="kpiPrintRevenue">₹0</strong></div><div class="stat"><small>PENDING UPI REFERENCES</small><strong id="kpiUpiPending">0</strong></div>
+      </div>
+      <div class="card"><h3>Registered stores</h3><div class="table-wrap"><table><thead><tr><th>STORE</th><th>SLUG</th><th>STATUS</th><th>PLAN</th><th>EXPIRES</th><th>MANAGE</th></tr></thead><tbody id="platformRows"></tbody></table></div></div>
+      <div class="info">Store activation/suspension and subscription renewal controls will be enabled after the platform-admin Edge Functions are deployed.</div>
+    </section>
+    <footer>© 2026 SiteNova · Multi-store SaaS frontend preview</footer></main></div>
 <div id="customerApp" style="display:none"><div class="public-shell"><div class="public-head"><div class="public-brand" id="publicBrand">SiteNova Print Centre</div><span class="tag">No login required</span></div><div id="customerContent"></div></div></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -56,6 +84,8 @@ const db = supabaseLibrary.createClient(window.SUPABASE_URL, window.SUPABASE_PUB
 const CFGKEY='sitenova_print_config_v2';
 const defaults={brand:'SiteNova Print Centre',subtitle:'Self-Service Printing',currency:'INR',bw:2,colour:10,maxUpload:20};
 let cfg=loadCfg(),jobs=[],shopQrUrl=location.href.split('?')[0].split('#')[0]+'?customer=1',session=null;
+let activeStore=null, isPlatformAdmin=false, currentMembership=null;
+const storeParam=new URLSearchParams(location.search).get('store');
 const $=id=>document.getElementById(id);
 function loadCfg(){try{return {...defaults,...JSON.parse(localStorage.getItem(CFGKEY)||'{}')}}catch{return {...defaults}}}
 function saveCfg(){localStorage.setItem(CFGKEY,JSON.stringify(cfg))}
@@ -68,7 +98,7 @@ function showLogin(){document.querySelectorAll('.view').forEach(v=>v.classList.r
 async function showAdmin(){ $('loginView').classList.remove('active');$('logoutBtn').style.display='inline-block';$('authState').textContent='● Connected · Admin';await loadPublicSettings();showView('dashboard');loadJobs()}
 async function init(){try{const {data,error}=await db.auth.getSession();if(error)throw error;session=data.session;$('connectionStatus').textContent='Supabase client initialized. Admin access requires an authorized Supabase Auth user.';if(session){const ok=await checkAdmin();if(ok)showAdmin();else{await db.auth.signOut();showLogin();toast('This account is not registered as a print admin')}}else showLogin();}catch(e){$('connectionStatus').textContent='Connection error: '+e.message;showLogin()}}
 async function checkAdmin(){const {data,error}=await db.from('print_admins').select('user_id').eq('user_id',session.user.id).maybeSingle();return !error&&!!data}
-$('loginForm').onsubmit=async e=>{e.preventDefault();const {data,error}=await db.auth.signInWithPassword({email:$('adminEmail').value,password:$('adminPassword').value});if(error){toast(error.message);return}session=data.session;if(!(await checkAdmin())){await db.auth.signOut();session=null;toast('Login succeeded, but this user is not in print_admins');return}showAdmin();toast('Admin signed in')};
+$('loginForm').onsubmit=async e=>{e.preventDefault();const {data,error}=await db.auth.signInWithPassword({email:$('adminEmail').value,password:$('adminPassword').value});if(error){toast(error.message);return}session=data.session;if(!(await checkAdmin())){$('authState').textContent='Signed in · complete store registration below';toast('Account signed in. Complete your store registration.');return}showAdmin();toast('Signed in')};
 $('logoutBtn').onclick=async()=>{await db.auth.signOut();session=null;showLogin();toast('Signed out')};
 function renderJobs(){const body=$('jobRows'),recent=$('recentRows');body.innerHTML='';recent.innerHTML='';jobs.forEach(j=>{const vals=[j.job_id,j.file_name,j.print_mode,j.copies,j.page_count*j.copies,money(j.total_amount),j.payment_method];const tr=document.createElement('tr');vals.forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});const st=document.createElement('td');st.innerHTML='<span class="pill '+statusClass(j.job_status)+'">'+j.job_status+'</span>';tr.append(st);const act=document.createElement('td');if(j.job_status==='awaiting_counter'){const a=document.createElement('button');a.className='btn success';a.textContent='Approve';a.onclick=()=>updateJob(j.job_id,'ready_to_print');const r=document.createElement('button');r.className='btn danger';r.textContent='Reject';r.onclick=()=>updateJob(j.job_id,'rejected');act.append(a,r)}else if(j.job_status==='ready_to_print'){const p=document.createElement('button');p.className='btn primary';p.textContent='Open PDF';p.onclick=()=>openJobFile(j);const m=document.createElement('button');m.className='btn secondary';m.textContent='Mark printed';m.onclick=()=>updateJob(j.job_id,'printed');act.append(p,m)}else if(j.job_status==='payment_pending'){act.textContent=j.payment_status==='pending'?'Awaiting customer payment':'Awaiting online payment'}else act.textContent='—';tr.append(act);body.append(tr);if(recent.children.length<5){const rr=document.createElement('tr');[j.job_id,j.file_name,j.print_mode,j.copies,money(j.total_amount),j.payment_method,j.job_status].forEach(v=>{const td=document.createElement('td');td.textContent=v;rr.append(td)});recent.append(rr)}});if(!jobs.length){body.innerHTML='<tr><td colspan="9">No print jobs yet.</td></tr>';recent.innerHTML='<tr><td colspan="7">No print jobs yet.</td></tr>'}$('countJobs').textContent=jobs.length;$('countPending').textContent=jobs.filter(j=>j.job_status==='awaiting_counter').length;$('countReady').textContent=jobs.filter(j=>j.job_status==='ready_to_print').length}
 function statusClass(s){return s==='awaiting_counter'||s==='payment_pending'?'pending':s==='rejected'||s==='expired'?'rejected':s==='printed'?'printed':'approved'}
@@ -115,4 +145,356 @@ if(payment==='online'){
 recalc()}
 if(new URLSearchParams(location.search).get('customer')==='1')customerScreen();else{loadConfigUI();setupShopQR();init()}
 $('refreshJobs').onclick=loadJobs;
+
+// ---------- SiteNova multi-store layer ----------
+function tenantCustomerUrl(slug){return location.href.split('?')[0].split('#')[0]+'?customer=1&store='+encodeURIComponent(slug)}
+function tenantMoney(n){return '₹'+Number(n||0).toFixed(2)}
+async function resolveStore(){
+  if(!storeParam) throw new Error('This customer link is missing its store code. Please scan the shop QR again.');
+  const {data,error}=await db.functions.invoke('get-public-print-store',{body:{slug:storeParam}});
+  if(error||!data?.store) throw new Error(data?.error||error?.message||'Store not found or subscription inactive.');
+  activeStore=data.store;
+  return data.store;
+}
+async function loadPublicSettings(){
+  const store=activeStore||await resolveStore();
+  const {data,error}=await db.from('print_settings').select('*').eq('store_id',store.id).maybeSingle();
+  if(error) throw error;
+  if(!data) throw new Error('Store pricing settings are not configured.');
+  cfg={brand:data.brand_name,subtitle:data.brand_subtitle,currency:data.currency,bw:Number(data.bw_rate),colour:Number(data.colour_rate),maxUpload:Number(data.max_upload_mb)};
+  saveCfg();
+  if($('brandName')) loadConfigUI();
+  if($('publicBrand')) $('publicBrand').textContent=cfg.brand;
+  return data;
+}
+async function checkAdmin(){
+  const uid=session.user.id;
+  const [memberRes,platformRes]=await Promise.all([
+    db.from('print_store_members').select('store_id,role').eq('user_id',uid).limit(1).maybeSingle(),
+    db.from('print_platform_admins').select('user_id').eq('user_id',uid).maybeSingle()
+  ]);
+  if(memberRes.error) console.warn('Membership lookup:',memberRes.error.message);
+  if(platformRes.error) console.warn('Platform admin lookup:',platformRes.error.message);
+  currentMembership=memberRes.data||null;
+  isPlatformAdmin=!!platformRes.data;
+  if(currentMembership){
+    const {data,error}=await db.from('print_stores').select('*').eq('id',currentMembership.store_id).maybeSingle();
+    if(error||!data) return false;
+    activeStore=data;
+  }
+  return !!(currentMembership||isPlatformAdmin);
+}
+async function showAdmin(){
+  $('loginView').classList.remove('active');
+  $('logoutBtn').style.display='inline-block';
+  $('authState').textContent=isPlatformAdmin?'● Platform administrator':('● Store · '+(activeStore?.store_name||''));
+  $('platformNav').style.display=isPlatformAdmin?'block':'none';
+  if(activeStore) await loadPublicSettings();
+  showView(isPlatformAdmin&&!currentMembership?'platform':'dashboard');
+  await loadJobs();
+  await loadSubscription();
+  if(isPlatformAdmin) await loadPlatformKPIs();
+}
+async function init(){
+  try{
+    const {data,error}=await db.auth.getSession(); if(error) throw error;
+    session=data.session;
+    $('connectionStatus').textContent='Supabase connected. Sign in with your store administrator or platform administrator account.';
+    if(session){
+      if(await checkAdmin()) await showAdmin();
+      else {await db.auth.signOut();showLogin();toast('This account has no SiteNova store membership or platform-admin access');}
+    } else showLogin();
+  }catch(e){$('connectionStatus').textContent='Connection error: '+e.message;showLogin();}
+}
+function showView(v){
+  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+v));
+  document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===v));
+  $('pageTitle').textContent=({dashboard:'Dashboard',jobs:'Print Jobs',rates:'Pricing & Settings',qradmin:'Shop QR Code',subscription:'Subscription',reports:'Revenue Reports',platform:'Platform KPIs'})[v]||'Admin login';
+  $('sidebar').classList.remove('open');
+}
+async function loadJobs(){
+  if(!session||!activeStore) return;
+  const {data,error}=await db.from('print_jobs').select('*').eq('store_id',activeStore.id).order('created_at',{ascending:false}).limit(300);
+  if(error){toast('Load jobs: '+error.message);return;}
+  jobs=data||[]; renderJobs();
+}
+async function loadSubscription(){
+  if(!activeStore) return;
+  const {data,error}=await db.from('print_subscriptions').select('*').eq('store_id',activeStore.id).order('created_at',{ascending:false}).limit(1).maybeSingle();
+  if(error){$('subscriptionStatus').textContent='Unavailable';return;}
+  $('subscriptionStatus').textContent=data?.status||'No subscription';
+  $('subscriptionExpiry').textContent='Expiry: '+(data?.expires_at?new Date(data.expires_at).toLocaleDateString():'Not set');
+}
+async function loadPlatformKPIs(){
+  if(!isPlatformAdmin) return;
+  const [stores,subs,pays]=await Promise.all([
+    db.from('print_stores').select('id,store_name,slug,status'),
+    db.from('print_subscriptions').select('store_id,plan_code,status,expires_at'),
+    db.from('print_subscription_payments').select('amount_inr,status')
+  ]);
+  if(stores.error||subs.error||pays.error){toast('Platform KPI load failed');return;}
+  $('kpiStores').textContent=(stores.data||[]).length;
+  $('kpiSubs').textContent=(subs.data||[]).filter(x=>x.status==='active'||x.status==='legacy').length;
+  $('kpiRevenue').textContent=tenantMoney((pays.data||[]).filter(x=>x.status==='paid').reduce((a,x)=>a+Number(x.amount_inr||0),0));
+  const body=$('platformRows');body.innerHTML='';
+  (stores.data||[]).forEach(s=>{
+    const sub=(subs.data||[]).find(x=>x.store_id===s.id);
+    const tr=document.createElement('tr');
+    [s.store_name,s.slug,s.status,sub?.plan_code||'—',sub?.expires_at?new Date(sub.expires_at).toLocaleDateString():'—'].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});
+    body.append(tr);
+  });
+}
+$('refreshPlatform')?.addEventListener('click',loadPlatformKPIs);
+async function saveStoreSettings(patch){
+  if(!activeStore) throw new Error('No active store selected');
+  const {error}=await db.from('print_settings').update({...patch,updated_at:new Date().toISOString()}).eq('store_id',activeStore.id);
+  if(error) throw error;
+}
+$('saveBrand').onclick=async()=>{
+  try{
+    cfg.brand=$('brandName').value.trim()||defaults.brand;
+    cfg.subtitle=$('brandSubtitle').value.trim();
+    cfg.currency=$('currency').value.trim().toUpperCase()||'INR';
+    await saveStoreSettings({brand_name:cfg.brand,brand_subtitle:cfg.subtitle,currency:cfg.currency});
+    saveCfg();loadConfigUI();toast('Store details saved');
+  }catch(e){toast('Save failed: '+e.message);}
+};
+$('saveRates').onclick=async()=>{
+  try{
+    cfg.bw=Math.max(0,Number($('bwRate').value));
+    cfg.colour=Math.max(0,Number($('colourRate').value));
+    cfg.maxUpload=Math.max(1,Math.min(100,Number($('maxUpload').value)));
+    await saveStoreSettings({bw_rate:cfg.bw,colour_rate:cfg.colour,max_upload_mb:cfg.maxUpload});
+    saveCfg();toast('Store pricing saved');
+  }catch(e){toast('Save failed: '+e.message);}
+};
+function setupShopQR(){
+  if(!activeStore)return;
+  shopQrUrl=tenantCustomerUrl(activeStore.slug);
+  $('shopUrl').textContent=shopQrUrl;
+  $('shopQr').innerHTML='';
+  if(typeof QRCode!=='undefined') new QRCode($('shopQr'),{text:shopQrUrl,width:220,height:220,correctLevel:QRCode.CorrectLevel.H});
+}
+$('downloadShopQr').onclick=()=>{
+  const img=$('shopQr').querySelector('img'),c=$('shopQr').querySelector('canvas'),src=img?.src||c?.toDataURL();
+  if(!src)return;const a=document.createElement('a');a.href=src;a.download=(activeStore?.slug||'sitenova-store')+'-customer-qr.png';a.click();
+};
+$('copyShopUrl').onclick=()=>copy(shopQrUrl);
+async function customerScreen(){
+  try{
+    const store=await resolveStore();
+    await loadPublicSettings();
+    $('adminApp').style.display='none';$('customerApp').style.display='block';
+    $('publicBrand').textContent=cfg.brand;
+    const root=$('customerContent');
+    root.innerHTML=`
+    <div class="public-card"><div class="step">STEP 1 · UPLOAD FILE</div><h1>Print at ${cfg.brand}</h1><p class="muted">Upload a PDF, choose print options and pay directly to this store's UPI ID. Your PDF is automatically deleted 15 minutes after upload.</p><label>Select PDF file<input id="custFile" type="file" accept="application/pdf"></label><div id="fileInfo" class="info">PDF only. Maximum ${cfg.maxUpload} MB.</div></div>
+    <div class="public-card"><div class="step">STEP 2 · PRINT SETTINGS</div><div class="choice"><label><input type="radio" name="mode" value="Black & White" checked><b>Black & White</b><span class="muted">${money(cfg.bw)} per sheet</span></label><label><input type="radio" name="mode" value="Colour"><b>Colour</b><span class="muted">${money(cfg.colour)} per sheet</span></label></div><label style="margin-top:16px">Number of copies<input id="copies" type="number" min="1" max="100" value="1"></label><div class="price"><small>ESTIMATED TOTAL</small><strong id="totalPrice">${money(0)}</strong><small id="calcText">Upload a PDF to calculate.</small></div></div>
+    <div class="public-card"><div class="step">STEP 3 · PAY STORE DIRECTLY</div><div id="upiArea" class="qr-box"><p class="muted">Upload a PDF to generate your order QR.</p></div><label>UPI transaction reference / UTR<input id="utrInput" placeholder="Enter UTR after completing payment"></label><button class="btn primary" id="submitJob" style="width:100%">Generate payment QR</button><div class="info" id="customerMsg">Payment goes to ${store.store_name}'s registered UPI ID. Do not close this page before submitting your UTR.</div></div>`;
+    let file=null,pages=0,total=0,jobId=null,qrReady=false;
+    const fi=$('custFile'),copies=$('copies'),btn=$('submitJob');
+    async function recalc(){
+      const mode=document.querySelector('input[name="mode"]:checked').value;
+      const n=Math.max(1,Math.min(100,Number(copies.value)||1));
+      const rate=mode==='Colour'?cfg.colour:cfg.bw;
+      total=pages*n*rate;$('totalPrice').textContent=money(total);
+      $('calcText').textContent=pages?`${pages} pages × ${n} copies × ${money(rate)} per sheet`:'Upload a PDF to calculate price';
+    }
+    fi.onchange=async()=>{
+      file=fi.files[0]||null;pages=0;qrReady=false;jobId=null;
+      if(!file)return;
+      if(file.type!=='application/pdf'){toast('Select a PDF');file=null;return;}
+      if(file.size>cfg.maxUpload*1024*1024){toast('File exceeds upload limit');file=null;return;}
+      $('fileInfo').textContent='Reading PDF page count…';
+      pages=await countPdfPages(file);
+      $('fileInfo').textContent=file.name+' · '+(pages?pages+' pages':'Page count unavailable')+' · PDF is deleted after 15 minutes';
+      recalc();
+    };
+    document.querySelectorAll('input[name="mode"]').forEach(x=>x.onchange=recalc);copies.oninput=recalc;
+    btn.onclick=async()=>{
+      if(!file||!pages){toast('Upload a readable PDF first');return;}
+      if(!store.upi_id){toast('This store has not configured its UPI ID');return;}
+      if(!qrReady){
+        btn.disabled=true;btn.textContent='Creating order…';
+        const mode=document.querySelector('input[name="mode"]:checked').value;
+        const paymentId=makeId();
+        const filePath=store.id+'/'+paymentId+'/'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+        const n=Math.max(1,Math.min(100,Number(copies.value)||1));
+        const {error:upErr}=await db.storage.from(BUCKET).upload(filePath,file,{contentType:'application/pdf',upsert:false});
+        if(upErr){btn.disabled=false;btn.textContent='Generate payment QR';toast('Upload failed: '+upErr.message);return;}
+        const amount=Number(total.toFixed(2));
+        const {error:jobErr}=await db.from('print_jobs').insert({
+          job_id:paymentId,store_id:store.id,file_name:file.name,file_path:filePath,page_count:pages,copies:n,
+          print_mode:mode,payment_method:'online',payment_status:'unpaid',job_status:'payment_pending',total_amount:amount
+        });
+        if(jobErr){await db.storage.from(BUCKET).remove([filePath]);btn.disabled=false;btn.textContent='Generate payment QR';toast('Could not save job: '+jobErr.message);return;}
+        jobId=paymentId;
+        const upiUrl='upi://pay?'+new URLSearchParams({pa:store.upi_id,pn:store.upi_payee_name||store.store_name,am:amount.toFixed(2),cu:'INR',tn:'Print '+paymentId});
+        $('upiArea').innerHTML='<div id="orderQr"></div><b>'+tenantMoney(amount)+'</b><span class="muted">Pay to '+store.upi_id+'</span><a class="btn secondary" href="'+upiUrl.replace(/"/g,'&quot;')+'">Open UPI app</a>';
+        if(typeof QRCode!=='undefined')new QRCode($('orderQr'),{text:upiUrl,width:190,height:190,correctLevel:QRCode.CorrectLevel.H});
+        const {data:upiRequest,error:upiErr}=await db.functions.invoke('create-print-upi-request',{body:{job_id:jobId}});
+        if(upiErr||!upiRequest?.success){$('customerMsg').textContent='QR created, but payment request could not be saved: '+(upiRequest?.error||upiErr?.message||'Unknown error');btn.disabled=false;btn.textContent='Retry payment request';return;}
+        qrReady=true;btn.disabled=false;btn.textContent='Submit UTR reference';
+        $('customerMsg').textContent='Scan the QR or open your UPI app. After paying, enter the UTR below and submit it. The store must verify receipt before printing.';
+      }else{
+        const utr=$('utrInput').value.trim();
+        if(!utr){toast('Enter your UTR / transaction reference');return;}
+        btn.disabled=true;btn.textContent='Submitting…';
+        const {data:utrResult,error}=await db.functions.invoke('submit-print-upi-utr',{body:{job_id:jobId,utr}});
+        if(error||!utrResult?.success){toast(utrResult?.error||error?.message||'UTR submission failed');btn.disabled=false;btn.textContent='Submit UTR reference';return;}
+        $('customerMsg').textContent='UTR submitted for store verification. Job ID: '+jobId+'. Printing will be authorized only after the store confirms payment.';
+        btn.textContent='Reference submitted';$('utrInput').disabled=true;toast('Payment reference submitted');
+      }
+    };
+    recalc();
+  }catch(e){
+    $('adminApp').style.display='none';$('customerApp').style.display='block';
+    $('customerContent').innerHTML='<div class="public-card"><h1>Store unavailable</h1><p class="muted">'+String(e.message||e)+'</p></div>';
+  }
+}
+
+
+// Registration, subscription checkout, store payment verification and reporting.
+async function registerStoreFlow(e){
+ e.preventDefault();
+ const msg=$('registerMsg');msg.textContent='Creating account…';
+ const email=$('regEmail').value.trim(),password=$('regPassword').value;
+ let currentSession=session;
+ if(!currentSession){
+  const {data,error}=await db.auth.signUp({email,password});
+  if(error){msg.textContent=error.message;return;}
+  currentSession=data.session;
+  if(!currentSession){msg.textContent='Account created. Confirm your email, sign in above, then submit this store registration form again.';return;}
+  session=currentSession;
+ }
+ const payload={store_name:$('regStoreName').value.trim(),slug:$('regSlug').value.trim().toLowerCase(),upi_id:$('regUpi').value.trim(),upi_payee_name:$('regPayee').value.trim(),plan_code:$('regPlan').value};
+ const {data:created,error:regError}=await db.functions.invoke('register-print-store',{body:payload});
+ if(regError||!created?.success){msg.textContent=created?.error||regError?.message||'Store registration failed';return;}
+ msg.textContent='Store created. Continue to subscription payment.';
+ await checkAdmin();await showAdmin();showView('subscription');toast('Store registered');
+}
+$('registerForm')?.addEventListener('submit',registerStoreFlow);
+
+async function buySubscription(plan){
+ if(!activeStore){toast('No store selected');return;}
+ const {data:subs,error}=await db.from('print_subscriptions').select('id,plan_code,status').eq('store_id',activeStore.id).order('created_at',{ascending:false}).limit(1).maybeSingle();
+ if(error||!subs){toast('Subscription record not found');return;}
+ const {data:order,error:orderError}=await db.functions.invoke('create-subscription-order',{body:{subscription_id:subs.id,plan_code:plan}});
+ if(orderError||!order?.order_id){$('subscriptionMsg').textContent=order?.error||orderError?.message||'Could not create Razorpay order';return;}
+ if(typeof Razorpay==='undefined'){toast('Razorpay checkout library unavailable');return;}
+ const checkout=new Razorpay({key:order.key_id,amount:order.amount,currency:order.currency,name:'SiteNova',description:plan==='monthly_99'?'Monthly store subscription':'Yearly store subscription',order_id:order.order_id,prefill:{email:session?.user?.email||''},theme:{color:'#5b55d9'},handler:async response=>{
+   $('subscriptionMsg').textContent='Payment received. Verifying with Razorpay…';
+   const {data:verified,error:verifyError}=await db.functions.invoke('verify-subscription-payment',{body:{subscription_id:updated.id,razorpay_order_id:response.razorpay_order_id,razorpay_payment_id:response.razorpay_payment_id,razorpay_signature:response.razorpay_signature}});
+   if(verifyError||!verified?.success){$('subscriptionMsg').textContent=verified?.error||verifyError?.message||'Payment verification is pending. Contact support with your payment ID.';return;}
+   $('subscriptionMsg').textContent='Subscription active until '+new Date(verified.expires_at).toLocaleDateString();
+   toast('Subscription activated');await loadSubscription();await loadPlatformKPIs();
+ }});
+ checkout.on('payment.failed',r=>{$('subscriptionMsg').textContent=r.error?.description||'Payment failed. You can retry.';});
+ checkout.open();
+}
+$('buyMonthly')?.addEventListener('click',()=>buySubscription('monthly_99'));
+$('buyYearly')?.addEventListener('click',()=>buySubscription('yearly_999'));
+
+async function loadUpiQueue(){
+ if(!activeStore)return;
+ const {data,error}=await db.from('print_upi_payments').select('*').eq('store_id',activeStore.id).eq('status','pending').not('utr_reference','is',null).order('submitted_at',{ascending:false});
+ const body=$('upiRows');if(!body)return;body.innerHTML='';
+ if(error){body.innerHTML='<tr><td colspan="6">Unable to load UPI references.</td></tr>';return;}
+ (data||[]).forEach(pay=>{
+   const tr=document.createElement('tr');
+   [pay.job_id,tenantMoney(pay.amount_inr),pay.upi_id,pay.utr_reference||'—',pay.submitted_at?new Date(pay.submitted_at).toLocaleString():'—'].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});
+   const td=document.createElement('td');const yes=document.createElement('button');yes.className='btn success';yes.textContent='Verify paid';yes.onclick=()=>decideUpi(pay.job_id,'verified');
+   const no=document.createElement('button');no.className='btn danger';no.textContent='Reject';no.onclick=()=>decideUpi(pay.job_id,'rejected');td.append(yes,no);tr.append(td);body.append(tr);
+ });
+ if(!data?.length)body.innerHTML='<tr><td colspan="6">No UPI references awaiting verification.</td></tr>';
+}
+async function decideUpi(job_id,decision){
+ if(!confirm(decision==='verified'?'Confirm that this UPI payment is visible in your bank/UPI account?':'Reject this UPI payment reference?'))return;
+ const {data,error}=await db.functions.invoke('verify-store-upi-payment',{body:{job_id,decision}});
+ if(error||!data?.success){toast(data?.error||error?.message||'Could not update UPI payment');return;}
+ toast('UPI payment '+decision);await loadJobs();await loadUpiQueue();
+}
+const _loadJobsBeforeUpi=loadJobs;
+loadJobs=async function(){await _loadJobsBeforeUpi();await loadUpiQueue();};
+
+const _loadSubscriptionBeforeHistory=loadSubscription;
+loadSubscription=async function(){
+ await _loadSubscriptionBeforeHistory();
+ if(!activeStore)return;
+ const {data,error}=await db.from('print_subscription_payments').select('*').eq('store_id',activeStore.id).order('created_at',{ascending:false}).limit(50);
+ const body=$('subscriptionPayRows');if(!body)return;body.innerHTML='';
+ if(error){body.innerHTML='<tr><td colspan="5">Could not load payment history.</td></tr>';return;}
+ (data||[]).forEach(x=>{
+   const tr=document.createElement('tr');
+   [new Date(x.created_at).toLocaleDateString(),x.plan_code,tenantMoney(x.amount_inr),x.status,x.gateway_payment_id||x.gateway_order_id||'—'].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});
+   body.append(tr);
+ });
+ if(!data?.length)body.innerHTML='<tr><td colspan="5">No subscription payments yet.</td></tr>';
+};
+
+const _loadPlatformBeforeReports=loadPlatformKPIs;
+loadPlatformKPIs=async function(){
+ if(!isPlatformAdmin)return;
+ await _loadPlatformBeforeReports();
+ const [jobs,upi]=await Promise.all([
+  db.from('print_jobs').select('total_amount,payment_status').eq('payment_status','paid'),
+  db.from('print_upi_payments').select('id,status').eq('status','pending')
+ ]);
+ $('kpiPrintRevenue').textContent=tenantMoney((jobs.data||[]).reduce((n,x)=>n+Number(x.total_amount||0),0));
+ $('kpiUpiPending').textContent=(upi.data||[]).length;
+ const {data:stores}=await db.from('print_stores').select('id,store_name,slug,status');
+ const {data:subs}=await db.from('print_subscriptions').select('store_id,plan_code,status,expires_at');
+ const body=$('platformRows');if(!body)return;body.innerHTML='';
+ (stores||[]).forEach(st=>{
+  const sub=(subs||[]).find(x=>x.store_id===st.id);const tr=document.createElement('tr');
+  [st.store_name,st.slug,st.status,sub?.plan_code||'—',sub?.expires_at?new Date(sub.expires_at).toLocaleDateString():'—'].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});
+  const action=document.createElement('td');
+  const btn=document.createElement('button');btn.className='btn '+(st.status==='suspended'?'success':'danger');btn.textContent=st.status==='suspended'?'Activate':'Suspend';
+  btn.onclick=async()=>{const actionName=st.status==='suspended'?'activate':'suspend';if(!confirm(actionName+' '+st.store_name+'?'))return;const {data,error}=await db.functions.invoke('platform-store-admin',{body:{store_id:st.id,action:actionName}});if(error||!data?.success){toast(data?.error||error?.message||'Admin action failed');return;}toast('Store '+data.status);await loadPlatformKPIs();};
+  action.append(btn);tr.append(action);body.append(tr);
+ });
+};
+
+const _loadConfigUIBeforeUpi=loadConfigUI;
+loadConfigUI=function(){
+ _loadConfigUIBeforeUpi();
+ if($('storeUpi'))$('storeUpi').value=activeStore?.upi_id||'';
+ if($('storeUpiName'))$('storeUpiName').value=activeStore?.upi_payee_name||'';
+};
+const _saveBrandBeforeUpi=$('saveBrand').onclick;
+$('saveBrand').onclick=async()=>{
+ try{
+  const upi=$('storeUpi').value.trim(),payee=$('storeUpiName').value.trim();
+  if(upi&&!/^[\w.\-]{2,256}@[\w]{2,64}$/.test(upi)){toast('Enter a valid UPI ID');return;}
+  await _saveBrandBeforeUpi();
+  if(activeStore){
+   const {error}=await db.from('print_stores').update({upi_id:upi||null,upi_payee_name:payee||null,updated_at:new Date().toISOString()}).eq('id',activeStore.id);
+   if(error){toast('UPI save failed: '+error.message);return;}
+   activeStore.upi_id=upi;activeStore.upi_payee_name=payee;toast('Store UPI details saved');
+  }
+ }catch(e){toast(e.message);}
+};
+
+// Refresh subscription and UPI dashboards whenever their sections are opened.
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.view==='subscription')loadSubscription();if(b.dataset.view==='reports')loadStoreRevenueReport();if(b.dataset.view==='platform')loadPlatformKPIs();if(b.dataset.view==='jobs')loadUpiQueue();}));
+
+
+async function loadStoreRevenueReport(){
+ if(!activeStore)return;
+ const {data,error}=await db.from('print_jobs').select('job_id,file_name,payment_method,payment_status,job_status,total_amount,created_at').eq('store_id',activeStore.id).order('created_at',{ascending:false}).limit(500);
+ const body=$('storeRevenueRows');if(!body)return;body.innerHTML='';
+ if(error){body.innerHTML='<tr><td colspan="7">Could not load revenue report.</td></tr>';return;}
+ const rows=data||[],paid=rows.filter(x=>x.payment_status==='paid');
+ $('storePaidRevenue').textContent=tenantMoney(paid.reduce((n,x)=>n+Number(x.total_amount||0),0));
+ $('storePaidOrders').textContent=paid.length;
+ $('storePendingOrders').textContent=rows.filter(x=>x.payment_status!=='paid'&&x.job_status!=='expired'&&x.job_status!=='rejected').length;
+ rows.forEach(x=>{
+  const tr=document.createElement('tr');
+  [new Date(x.created_at).toLocaleString(),x.job_id,x.file_name,x.payment_method,tenantMoney(x.total_amount),x.payment_status,x.job_status].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});
+  body.append(tr);
+ });
+ if(!rows.length)body.innerHTML='<tr><td colspan="7">No print orders yet.</td></tr>';
+}
+$('refreshReports')?.addEventListener('click',loadStoreRevenueReport);
+
 </script></body></html>
