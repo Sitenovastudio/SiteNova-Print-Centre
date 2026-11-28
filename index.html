@@ -147,10 +147,10 @@ if(new URLSearchParams(location.search).get('customer')==='1')customerScreen();e
 $('refreshJobs').onclick=loadJobs;
 
 // ---------- SiteNova multi-store layer ----------
-function tenantCustomerUrl(slug){return location.href.split('?')[0].split('#')[0]+'?customer=1&store='+encodeURIComponent(slug)}
+function tenantCustomerUrl(slug){const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('customer','1');u.searchParams.set('store',slug);return u.toString()}
 function tenantMoney(n){return '₹'+Number(n||0).toFixed(2)}
 async function resolveStore(){
-  if(!storeParam) throw new Error('This customer link is missing its store code. Please scan the shop QR again.');
+  if(!storeParam) throw new Error('This is an old customer link without a store code. Ask the shop administrator to sign in, open Shop QR Code, and download the newly generated store QR.');
   const {data,error}=await db.functions.invoke('get-public-print-store',{body:{slug:storeParam}});
   if(error||!data?.store) throw new Error(data?.error||error?.message||'Store not found or subscription inactive.');
   activeStore=data.store;
@@ -189,7 +189,10 @@ async function showAdmin(){
   $('logoutBtn').style.display='inline-block';
   $('authState').textContent=isPlatformAdmin?'● Platform administrator':('● Store · '+(activeStore?.store_name||''));
   $('platformNav').style.display=isPlatformAdmin?'block':'none';
-  if(activeStore) await loadPublicSettings();
+  if(activeStore) {
+    await loadPublicSettings();
+    setupShopQR(); // Regenerate the permanent customer QR with this store's slug.
+  }
   showView(isPlatformAdmin&&!currentMembership?'platform':'dashboard');
   await loadJobs();
   await loadSubscription();
