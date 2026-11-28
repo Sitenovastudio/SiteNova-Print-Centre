@@ -100,12 +100,18 @@ async function init(){try{const {data,error}=await db.auth.getSession();if(error
 async function checkAdmin(){const {data,error}=await db.from('print_admins').select('user_id').eq('user_id',session.user.id).maybeSingle();return !error&&!!data}
 $('loginForm').onsubmit=async e=>{e.preventDefault();const {data,error}=await db.auth.signInWithPassword({email:$('adminEmail').value,password:$('adminPassword').value});if(error){toast(error.message);return}session=data.session;if(!(await checkAdmin())){$('authState').textContent='Signed in · complete store registration below';toast('Account signed in. Complete your store registration.');return}showAdmin();toast('Signed in')};
 $('logoutBtn').onclick=async()=>{await db.auth.signOut();session=null;showLogin();toast('Signed out')};
-function renderJobs(){const body=$('jobRows'),recent=$('recentRows');body.innerHTML='';recent.innerHTML='';jobs.forEach(j=>{const vals=[j.job_id,j.file_name,j.print_mode,j.copies,j.page_count*j.copies,money(j.total_amount),j.payment_method];const tr=document.createElement('tr');vals.forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});const st=document.createElement('td');st.innerHTML='<span class="pill '+statusClass(j.job_status)+'">'+j.job_status+'</span>';tr.append(st);const act=document.createElement('td');if(j.job_status==='awaiting_counter'){const a=document.createElement('button');a.className='btn success';a.textContent='Approve';a.onclick=()=>updateJob(j.job_id,'ready_to_print');const r=document.createElement('button');r.className='btn danger';r.textContent='Reject';r.onclick=()=>updateJob(j.job_id,'rejected');act.append(a,r)}else if(j.job_status==='ready_to_print'){const p=document.createElement('button');p.className='btn primary';p.textContent='Open PDF';p.onclick=()=>openJobFile(j);const m=document.createElement('button');m.className='btn secondary';m.textContent='Mark printed';m.onclick=()=>updateJob(j.job_id,'printed');act.append(p,m)}else if(j.job_status==='payment_pending'){act.textContent=j.payment_status==='pending'?'Awaiting customer payment':'Awaiting online payment'}else act.textContent='—';tr.append(act);body.append(tr);if(recent.children.length<5){const rr=document.createElement('tr');[j.job_id,j.file_name,j.print_mode,j.copies,money(j.total_amount),j.payment_method,j.job_status].forEach(v=>{const td=document.createElement('td');td.textContent=v;rr.append(td)});recent.append(rr)}});if(!jobs.length){body.innerHTML='<tr><td colspan="9">No print jobs yet.</td></tr>';recent.innerHTML='<tr><td colspan="7">No print jobs yet.</td></tr>'}$('countJobs').textContent=jobs.length;$('countPending').textContent=jobs.filter(j=>j.job_status==='awaiting_counter').length;$('countReady').textContent=jobs.filter(j=>j.job_status==='ready_to_print').length}
+function renderJobs(){const body=$('jobRows'),recent=$('recentRows');body.innerHTML='';recent.innerHTML='';jobs.forEach(j=>{const vals=[j.job_id,j.file_name,j.print_mode,j.copies,j.page_count*j.copies,money(j.total_amount),j.payment_method];const tr=document.createElement('tr');vals.forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});const st=document.createElement('td');st.innerHTML='<span class="pill '+statusClass(j.job_status)+'">'+j.job_status+'</span>';tr.append(st);const act=document.createElement('td');if(j.job_status==='awaiting_counter'){const a=document.createElement('button');a.className='btn success';a.textContent='Approve';a.onclick=()=>updateJob(j.job_id,'ready_to_print');const r=document.createElement('button');r.className='btn danger';r.textContent='Reject';r.onclick=()=>updateJob(j.job_id,'rejected');act.append(a,r)}else if(j.job_status==='ready_to_print'){const p=document.createElement('button');p.className='btn primary';p.textContent='Open PDF / Print';p.onclick=()=>openJobFile(j);const m=document.createElement('button');m.className='btn secondary';m.textContent='Mark printed';m.onclick=()=>updateJob(j.job_id,'printed');act.append(p,m)}else if(j.job_status==='payment_pending'){act.textContent=j.payment_status==='pending'?'Awaiting customer payment':'Awaiting online payment'}else act.textContent='—';tr.append(act);body.append(tr);if(recent.children.length<5){const rr=document.createElement('tr');[j.job_id,j.file_name,j.print_mode,j.copies,money(j.total_amount),j.payment_method,j.job_status].forEach(v=>{const td=document.createElement('td');td.textContent=v;rr.append(td)});recent.append(rr)}});if(!jobs.length){body.innerHTML='<tr><td colspan="9">No print jobs yet.</td></tr>';recent.innerHTML='<tr><td colspan="7">No print jobs yet.</td></tr>'}$('countJobs').textContent=jobs.length;$('countPending').textContent=jobs.filter(j=>j.job_status==='awaiting_counter').length;$('countReady').textContent=jobs.filter(j=>j.job_status==='ready_to_print').length}
 function statusClass(s){return s==='awaiting_counter'||s==='payment_pending'?'pending':s==='rejected'||s==='expired'?'rejected':s==='printed'?'printed':'approved'}
 async function loadPublicSettings(){const {data,error}=await db.from('print_settings').select('*').eq('id',1).maybeSingle();if(!error&&data){cfg={brand:data.brand_name,subtitle:data.brand_subtitle,currency:data.currency,bw:Number(data.bw_rate),colour:Number(data.colour_rate),maxUpload:Number(data.max_upload_mb)};saveCfg();if($('brandName'))loadConfigUI();else $('publicBrand').textContent=cfg.brand} }
 async function loadJobs(){if(!session)return;const {data,error}=await db.from('print_jobs').select('*').order('created_at',{ascending:false}).limit(300);if(error){toast('Load jobs: '+error.message);return}jobs=data||[];renderJobs()}
 async function updateJob(id,status){const current=jobs.find(j=>j.job_id===id);const patch={job_status:status,admin_updated_at:new Date().toISOString()};if(status==='ready_to_print'&&current?.payment_method==='counter')patch.payment_status='paid';const {error}=await db.from('print_jobs').update(patch).eq('job_id',id);if(error){toast(error.message);return}await loadJobs();toast('Job updated: '+status.replaceAll('_',' '))}
-async function openJobFile(j){const {data,error}=await db.storage.from(BUCKET).createSignedUrl(j.file_path,300);if(error){toast(error.message);return}window.open(data.signedUrl,'_blank','noopener')}
+async function openJobFile(j){
+ const {data,error}=await db.storage.from(BUCKET).createSignedUrl(j.file_path,300);
+ if(error||!data?.signedUrl){toast(error?.message||'Could not create PDF link. The file may have expired.');return;}
+ const tab=window.open(data.signedUrl,'_blank');
+ if(!tab){toast('Your browser blocked the PDF tab. Allow pop-ups for this site and click Open PDF / Print again.');return;}
+ toast('PDF opened. Use the PDF viewer Print button or Ctrl+P.');
+}
 function loadConfigUI(){$('brandName').value=cfg.brand;$('brandSubtitle').value=cfg.subtitle;$('currency').value=cfg.currency;$('bwRate').value=cfg.bw;$('colourRate').value=cfg.colour;$('maxUpload').value=cfg.maxUpload;$('publicBrand').textContent=cfg.brand;$('sideBrand').innerHTML=cfg.brand+'<small>'+cfg.subtitle+'</small>'}
 $('saveBrand').onclick=async()=>{cfg.brand=$('brandName').value.trim()||defaults.brand;cfg.subtitle=$('brandSubtitle').value.trim();cfg.currency=$('currency').value.trim().toUpperCase()||'INR';const {error}=await db.from('print_settings').update({brand_name:cfg.brand,brand_subtitle:cfg.subtitle,currency:cfg.currency,updated_at:new Date().toISOString()}).eq('id',1);if(error){toast('Save failed: '+error.message);return}saveCfg();loadConfigUI();toast('Brand details saved to Supabase')};
 $('saveRates').onclick=async()=>{cfg.bw=Math.max(0,Number($('bwRate').value));cfg.colour=Math.max(0,Number($('colourRate').value));cfg.maxUpload=Math.max(1,Number($('maxUpload').value));const {error}=await db.from('print_settings').update({bw_rate:cfg.bw,colour_rate:cfg.colour,max_upload_mb:cfg.maxUpload,updated_at:new Date().toISOString()}).eq('id',1);if(error){toast('Save failed: '+error.message);return}saveCfg();toast('Pricing saved to Supabase')};
@@ -557,28 +563,14 @@ async function seedAutoPrintJobs(){
  autoPrintKnown=new Set((data||[]).map(x=>x.job_id));
 }
 async function openPrintDialogForJob(job){
- if(!job||!job.file_path||!activeStore)return;
- if(autoPrintBusy)return;
- autoPrintBusy=true;
- try{
-  const {data,error}=await db.storage.from(BUCKET).createSignedUrl(job.file_path,180);
-  if(error||!data?.signedUrl)throw new Error(error?.message||'Could not create secure PDF link');
-  if(autoPrintFrame){autoPrintFrame.remove();autoPrintFrame=null;}
-  const frame=document.createElement('iframe');
-  frame.title='Print job '+job.job_id;
-  frame.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;opacity:0.01;border:0;z-index:99999';
-  frame.src=data.signedUrl;
-  document.body.appendChild(frame);autoPrintFrame=frame;
-  frame.onload=()=>{
-   setTimeout(()=>{
-    try{frame.contentWindow.focus();frame.contentWindow.print();setAutoPrintStatus('Print dialog opened for '+job.file_name+' · '+job.copies+' copies requested. Confirm Print in the browser dialog.');}
-    catch(e){setAutoPrintStatus('The browser could not open the PDF print dialog. Use Open PDF on the job row.');toast('Auto-print unavailable in this browser.');}
-    finally{autoPrintBusy=false;}
-   },900);
-  };
-  frame.onerror=()=>{autoPrintBusy=false;setAutoPrintStatus('Could not load the PDF for printing. Check that the file has not expired.');};
- }catch(e){autoPrintBusy=false;setAutoPrintStatus('Auto-print error: '+e.message);toast('Auto-print error: '+e.message);}
+ if(!job||!job.job_id)return;
+ // Browsers block print() on cross-origin PDF iframes and background popup attempts.
+ // Do not repeatedly trigger a blocked dialog. Keep the row's explicit Open PDF action.
+ setAutoPrintStatus('Payment confirmed for '+job.job_id+'. Your browser blocks automatic printing of this hosted PDF. Click Open PDF on this job row, then use the PDF viewer Print button (or Ctrl+P).');
+ toast('Payment confirmed. Click Open PDF on the job row to print.');
+ autoPrintBusy=false;
 }
+
 async function pollForPaidPrintJobs(){
  if(!autoPrintEnabled||!session||!activeStore||autoPrintBusy)return;
  const {data,error}=await db.from('print_jobs').select('*').eq('store_id',activeStore.id).eq('job_status','ready_to_print').eq('payment_status','paid').order('created_at',{ascending:true}).limit(30);
