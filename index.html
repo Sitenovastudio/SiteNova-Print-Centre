@@ -33,10 +33,10 @@ label{display:block;font-size:11px;font-weight:700;color:#59657a;margin-bottom:1
 <main class="main"><header class="top"><button class="menu" id="menuBtn">☰</button><div><div class="eyebrow">SITENOVA / ADMIN</div><h1 id="pageTitle">Dashboard</h1></div><div class="actions"><button class="btn secondary" id="logoutBtn" style="display:none">Logout</button><div class="avatar">A</div></div></header>
 <section id="loginView" class="view active"><div class="two"><div class="card"><h2>Admin login</h2><p class="muted">Sign in with an administrator account created in Supabase Authentication.</p><form id="loginForm"><label>Email<input id="adminEmail" type="email" required></label><label>Password<input id="adminPassword" type="password" required></label><button class="btn primary">Sign in</button></form><div class="info">Customers do not need an account. Store owners sign in here.</div><hr style="border:0;border-top:1px solid var(--line);margin:20px 0"><h3>Create a new store account</h3><p class="muted">Register your store, configure its UPI ID and select a subscription.</p><form id="registerForm"><label>Store name<input id="regStoreName" required maxlength="100" placeholder="My Print Centre"></label><label>Store URL / slug<input id="regSlug" required maxlength="50" placeholder="my-print-centre"></label><label>UPI ID<input id="regUpi" required placeholder="shop@upi"></label><label>UPI payee name<input id="regPayee" placeholder="Shop name"></label><label>Account email<input id="regEmail" type="email" required></label><label>Password<input id="regPassword" type="password" minlength="8" required></label><label>Subscription plan<select id="regPlan"><option value="monthly_99">Monthly · ₹99</option><option value="yearly_999">Yearly · ₹999</option></select></label><button class="btn primary">Create store account</button><p class="muted" id="registerMsg"></p></form></div><div class="card"><h3>Supabase connection</h3><p class="muted" id="connectionStatus">Checking project connection…</p><p class="muted">If login says the user is not authorized, add that Auth user's UUID to the <code>print_admins</code> table using the setup SQL instructions.</p></div></div></section>
 <section class="view" id="view-dashboard"><div class="hero"><div class="eyebrow" style="color:#d1ceff">SELF-SERVICE PRINTING</div><h2>One QR. Upload. Pay. Print.</h2><p>Customers scan the shop QR, upload files, select colour mode and copies, then pay online or request counter payment approval.</p><button class="btn" style="background:white;color:#4f48b9" data-goto="qradmin">View shop QR →</button></div><div class="grid"><div class="stat"><small>TOTAL JOBS</small><strong id="countJobs">0</strong></div><div class="stat"><small>AWAITING COUNTER APPROVAL</small><strong id="countPending">0</strong></div><div class="stat"><small>AUTHORIZED TO PRINT</small><strong id="countReady">0</strong></div></div><div class="card"><h3>Latest print jobs</h3><p class="muted">Customer orders are stored in Supabase.</p><div class="table-wrap"><table><thead><tr><th>JOB</th><th>FILE</th><th>MODE</th><th>COPIES</th><th>AMOUNT</th><th>PAYMENT</th><th>STATUS</th></tr></thead><tbody id="recentRows"></tbody></table></div></div></section>
-<section class="view" id="view-jobs"><div class="intro"><div><h2>Print jobs</h2><p>Approve counter requests and monitor online payment status.</p></div><button class="btn secondary" id="refreshJobs">Refresh</button></div><div class="card"><div class="table-wrap"><table><thead><tr><th>JOB ID</th><th>FILE</th><th>TYPE</th><th>COPIES</th><th>SHEETS</th><th>TOTAL</th><th>PAYMENT</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="jobRows"></tbody></table></div><div class="notice">Counter approval authorizes the print job. UPI payments must be verified against the store's bank/UPI app before approving. The 15-minute PDF expiry remains enforced.</div></div>
+<section class="view" id="view-jobs"><div class="intro"><div><h2>Print jobs</h2><p>Approve counter requests and monitor online payment status.</p></div><div class="actions"><button class="btn secondary" id="refreshJobs">Refresh</button><button class="btn primary" id="autoPrintToggle">Enable auto-print</button></div></div><div class="card" style="margin-bottom:14px"><h3>Automatic printing</h3><p class="muted">Keep this store dashboard open on the computer connected to the printer. When a payment is verified, SiteNova will open the PDF print dialog automatically.</p><div class="info" id="autoPrintStatus">Auto-print is off. Enable it from this computer to start monitoring newly paid jobs.</div></div><div class="card"><div class="table-wrap"><table><thead><tr><th>JOB ID</th><th>FILE</th><th>TYPE</th><th>COPIES</th><th>SHEETS</th><th>TOTAL</th><th>PAYMENT</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="jobRows"></tbody></table></div><div class="notice">Counter approval authorizes the print job. UPI payments must be verified against the store's bank/UPI app before approving. The 15-minute PDF expiry remains enforced.</div></div>
       <div class="card" style="margin-top:16px"><h3>UPI payment verification queue</h3><p class="muted">Check the UTR in your UPI/bank app before confirming receipt.</p><div class="table-wrap"><table><thead><tr><th>JOB</th><th>AMOUNT</th><th>UPI ID</th><th>UTR</th><th>SUBMITTED</th><th>ACTION</th></tr></thead><tbody id="upiRows"></tbody></table></div></div></section>
 <section class="view" id="view-rates"><div class="intro"><div><h2>Pricing & settings</h2><p>Change brand details and per-sheet rates.</p></div></div><div class="two"><div class="card"><h3>Business details</h3><label>Brand / shop name<input id="brandName" value="SiteNova Print Centre"></label><label>Shop subtitle<input id="brandSubtitle" value="Self-Service Printing"></label><label>Currency code<input id="currency" value="INR" maxlength="3"></label><label>Store UPI ID<input id="storeUpi" placeholder="shop@upi"></label><label>UPI payee name<input id="storeUpiName" placeholder="Shop name"></label><button class="btn primary" id="saveBrand">Save details</button></div><div class="card"><h3>Printing rates</h3><label>Black & White – price per sheet<input id="bwRate" type="number" min="0" step="0.01" value="2"></label><label>Colour – price per sheet<input id="colourRate" type="number" min="0" step="0.01" value="10"></label><label>Maximum upload size (MB)<input id="maxUpload" type="number" min="1" max="100" value="20"></label><button class="btn primary" id="saveRates">Save pricing</button><div class="info">Rates are saved in this browser in this prototype. Production admin settings should be stored in a protected settings table.</div></div></div></section>
-<section class="view" id="view-qradmin"><div class="intro"><div><h2>Permanent shop QR</h2><p>Display this QR at the shop for all customers.</p></div><span class="tag">One QR for everyone</span></div><div class="two"><div class="card"><h3>Customer URL</h3><p class="muted">This QR opens the upload and print order screen.</p><div id="shopUrl" style="font-size:11px;word-break:break-all;margin:14px 0"></div><div class="actions"><button class="btn primary" id="downloadShopQr">Download QR PNG</button><button class="btn secondary" id="copyShopUrl">Copy URL</button></div></div><div class="card"><div class="qr-box" id="shopQr"></div></div></div></section>
+<section class="view" id="view-qradmin"><div class="intro"><div><h2>Permanent shop QR</h2><p>Display this QR at the shop for all customers.</p></div><div class="actions"><label id="qrStoreSelectWrap" style="display:none">Select store<select id="qrStoreSelect"><option value="">Choose a store</option></select></label><span class="tag">One QR for everyone</span></div></div><div class="two"><div class="card"><h3>Customer URL</h3><p class="muted">This QR opens the upload and print order screen.</p><div id="shopUrl" style="font-size:11px;word-break:break-all;margin:14px 0"></div><div class="actions"><button class="btn primary" id="downloadShopQr">Download QR PNG</button><button class="btn secondary" id="copyShopUrl">Copy URL</button></div></div><div class="card"><div class="qr-box" id="shopQr"></div></div></div></section>
 
     <section class="view" id="view-reports">
       <div class="intro"><div><h2>Store revenue reports</h2><p>Print-order collections and payment status for this store.</p></div><button class="btn secondary" id="refreshReports">Refresh report</button></div>
@@ -499,5 +499,112 @@ async function loadStoreRevenueReport(){
  if(!rows.length)body.innerHTML='<tr><td colspan="7">No print orders yet.</td></tr>';
 }
 $('refreshReports')?.addEventListener('click',loadStoreRevenueReport);
+
+
+// Platform-admin store selector for permanent customer QR generation.
+async function loadQrStoreOptions(){
+ const wrap=$('qrStoreSelectWrap'),sel=$('qrStoreSelect');
+ if(!wrap||!sel)return;
+ if(!isPlatformAdmin){wrap.style.display='none';return;}
+ wrap.style.display='block';
+ const {data,error}=await db.from('print_stores').select('id,store_name,slug,status').order('store_name');
+ if(error){toast('Could not load stores for QR selection: '+error.message);return;}
+ sel.innerHTML='<option value="">Choose a store</option>';
+ (data||[]).forEach(st=>{
+  const o=document.createElement('option');o.value=st.id;o.textContent=st.store_name+' ('+st.slug+') · '+st.status;sel.append(o);
+ });
+ if(activeStore?.id)sel.value=activeStore.id;
+}
+$('qrStoreSelect')?.addEventListener('change',async()=>{
+ const id=$('qrStoreSelect').value;
+ $('shopUrl').textContent='';$('shopQr').innerHTML='';shopQrUrl='';
+ if(!id)return;
+ const {data,error}=await db.from('print_stores').select('*').eq('id',id).maybeSingle();
+ if(error||!data){toast(error?.message||'Store not found');return;}
+ activeStore=data;
+ try{
+  await loadPublicSettings();
+  setupShopQR();
+  toast('QR generated for '+data.store_name);
+ }catch(e){toast('Could not prepare store QR: '+e.message);}
+});
+const _showAdminBeforeQrSelector=showAdmin;
+showAdmin=async function(){
+ await _showAdminBeforeQrSelector();
+ await loadQrStoreOptions();
+ if(activeStore)setupShopQR();
+};
+const _showViewBeforeQrSelector=showView;
+showView=function(v){
+ _showViewBeforeQrSelector(v);
+ if(v==='qradmin'){
+  loadQrStoreOptions().then(()=>{if(activeStore)setupShopQR();});
+ }
+};
+
+
+// Automatic print-dialog monitor. It runs on the store's admin computer, not on the customer's phone.
+let autoPrintEnabled=false;
+let autoPrintKnown=new Set();
+let autoPrintBusy=false;
+let autoPrintTimer=null;
+let autoPrintFrame=null;
+function setAutoPrintStatus(message){const el=$('autoPrintStatus');if(el)el.textContent=message;}
+async function seedAutoPrintJobs(){
+ if(!activeStore)return;
+ const {data,error}=await db.from('print_jobs').select('job_id').eq('store_id',activeStore.id).eq('job_status','ready_to_print');
+ if(error){setAutoPrintStatus('Could not initialize auto-print monitor: '+error.message);return;}
+ autoPrintKnown=new Set((data||[]).map(x=>x.job_id));
+}
+async function openPrintDialogForJob(job){
+ if(!job||!job.file_path||!activeStore)return;
+ if(autoPrintBusy)return;
+ autoPrintBusy=true;
+ try{
+  const {data,error}=await db.storage.from(BUCKET).createSignedUrl(job.file_path,180);
+  if(error||!data?.signedUrl)throw new Error(error?.message||'Could not create secure PDF link');
+  if(autoPrintFrame){autoPrintFrame.remove();autoPrintFrame=null;}
+  const frame=document.createElement('iframe');
+  frame.title='Print job '+job.job_id;
+  frame.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;opacity:0.01;border:0;z-index:99999';
+  frame.src=data.signedUrl;
+  document.body.appendChild(frame);autoPrintFrame=frame;
+  frame.onload=()=>{
+   setTimeout(()=>{
+    try{frame.contentWindow.focus();frame.contentWindow.print();setAutoPrintStatus('Print dialog opened for '+job.file_name+' · '+job.copies+' copies requested. Confirm Print in the browser dialog.');}
+    catch(e){setAutoPrintStatus('The browser could not open the PDF print dialog. Use Open PDF on the job row.');toast('Auto-print unavailable in this browser.');}
+    finally{autoPrintBusy=false;}
+   },900);
+  };
+  frame.onerror=()=>{autoPrintBusy=false;setAutoPrintStatus('Could not load the PDF for printing. Check that the file has not expired.');};
+ }catch(e){autoPrintBusy=false;setAutoPrintStatus('Auto-print error: '+e.message);toast('Auto-print error: '+e.message);}
+}
+async function pollForPaidPrintJobs(){
+ if(!autoPrintEnabled||!session||!activeStore||autoPrintBusy)return;
+ const {data,error}=await db.from('print_jobs').select('*').eq('store_id',activeStore.id).eq('job_status','ready_to_print').eq('payment_status','paid').order('created_at',{ascending:true}).limit(30);
+ if(error){setAutoPrintStatus('Auto-print monitor error: '+error.message);return;}
+ for(const job of (data||[])){
+  if(autoPrintKnown.has(job.job_id))continue;
+  autoPrintKnown.add(job.job_id);
+  setAutoPrintStatus('Payment confirmed for '+job.job_id+'. Preparing print dialog…');
+  await openPrintDialogForJob(job);
+  break;
+ }
+}
+$('autoPrintToggle')?.addEventListener('click',async()=>{
+ autoPrintEnabled=!autoPrintEnabled;
+ const b=$('autoPrintToggle');
+ if(autoPrintEnabled){
+  await seedAutoPrintJobs();
+  b.textContent='Disable auto-print';b.classList.remove('primary');b.classList.add('danger');
+  setAutoPrintStatus('Auto-print enabled on this computer. Waiting for the next payment confirmation…');
+  if(autoPrintTimer)clearInterval(autoPrintTimer);
+  autoPrintTimer=setInterval(pollForPaidPrintJobs,3000);
+ }else{
+  if(autoPrintTimer)clearInterval(autoPrintTimer);autoPrintTimer=null;
+  b.textContent='Enable auto-print';b.classList.remove('danger');b.classList.add('primary');
+  setAutoPrintStatus('Auto-print is off.');
+ }
+});
 
 </script></body></html>
